@@ -1,0 +1,137 @@
+"""Shared look of the article figures."""
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.lines import Line2D
+
+from . import io
+from .config import ATLAS_LABELS, ATLASES, FIGURES, RESULTS
+from .stats import significant_intervals
+
+AGE_STYLE = {
+    "young_adult": dict(color="darkorchid", marker="^", label="Young Adult"),
+    "aging": dict(color="forestgreen", marker="v", label="Aging"),
+}
+RANDOM_STYLE = {
+    "young_adult": dict(color="dimgrey", marker="^", linestyle="--", label="Young Adult - randomized"),
+    "aging": dict(color="darkgrey", marker="v", linestyle="--", label="Aging - randomized"),
+}
+SEX_STYLE = {
+    ("young_adult", "F"): dict(color="royalblue", marker="^", label="Female - Young Adult"),
+    ("young_adult", "M"): dict(color="firebrick", marker="^", label="Male - Young Adult"),
+    ("aging", "F"): dict(color="cornflowerblue", marker="v", label="Female - Aging"),
+    ("aging", "M"): dict(color="lightcoral", marker="v", label="Male - Aging"),
+}
+# bars of the significant density intervals: comparison -> style
+AGE_BARS = {"age": dict(color="black", label="Young Adult vs. Aging, p ≤ 0.01")}
+SEX_BARS = {
+    "sex_young_adult": dict(color="black", label="Female vs. Male, Young Adult, p ≤ 0.01"),
+    "sex_aging": dict(color="darkgrey", label="Female vs. Male, Aging, p ≤ 0.01"),
+}
+
+
+def clean_axes(ax):
+    ax.tick_params(direction="in", labelsize=8)
+    ax.spines[["top", "right"]].set_visible(False)
+
+
+def plot_curve(ax, df, measure, color, marker, label, linestyle="-"):
+    """Mean over the subjects at each density, with a band of +/- 1 standard deviation."""
+    by_density = df.groupby("density")[measure]
+    mean, sd = by_density.mean(), by_density.std()
+    ax.fill_between(mean.index, mean - sd, mean + sd, color=color, alpha=0.2, linewidth=0.5)
+    ax.plot(mean.index, mean, color=color, linestyle=linestyle, linewidth=1.2)
+    tens = mean[np.isclose(mean.index * 10 % 1, 0) | np.isclose(mean.index * 10 % 1, 1)]
+    ax.plot(tens.index, tens, linestyle="", marker=marker, markersize=6,
+            markerfacecolor=color, markeredgecolor="white", markeredgewidth=0.8)
+    return Line2D([], [], color=color, linestyle=linestyle, linewidth=1.2, marker=marker,
+                  markersize=6, markeredgecolor="white", label=label)
+
+
+def plot_significance(ax, tests, measure, atlas, bars):
+    """Thin horizontal bars, just above the x axis, over the significant densities."""
+    handles = []
+    for i, (comparison, style) in enumerate(bars.items()):
+        rows = tests.query("measure == @measure and comparison == @comparison and atlas == @atlas")
+        y = 0.04 + 0.03 * (len(bars) - 1 - i)
+        for start, end in significant_intervals(rows):
+            # half a density step on each side, so a single density is still visible
+            ax.plot([start - 0.005, end + 0.005], [y, y], transform=ax.get_xaxis_transform(),
+                    color=style["color"], linewidth=2.2, solid_capstyle="butt")
+        handles.append(Line2D([], [], color=style["color"], linewidth=2.2, label=style["label"]))
+    return handles
+
+
+def density_figure(filename, measures, by="age", xlim=(0.1, 0.7), randomized=False, height=4.0):
+    """One column per atlas and one row per measure.
+
+    measures: {column: (axis label, (ymin, ymax))};  by: "age" or "sex".
+    """
+    tests = pd.read_csv(RESULTS / "tables" / "density_comparisons.csv")
+    fig, axes = plt.subplots(len(measures), len(ATLASES), figsize=(7.5, height),
+                             sharex=True, sharey="row", squeeze=False)
+    for column, atlas in enumerate(ATLASES):
+        curves = []  # (data, style)
+        for group in AGE_STYLE:
+            if by == "age":
+                curves.append((io.load_results("network_measures", atlas, group), AGE_STYLE[group]))
+                if randomized:
+                    curves.append((io.load_results("random_networks", atlas, group), RANDOM_STYLE[group]))
+            else:
+                df = io.load_with_demographics("network_measures", atlas, group)
+                curves += [(df[df["sex"] == sex], SEX_STYLE[group, sex]) for sex in ("F", "M")]
+
+        for row, (measure, (label, ylim)) in enumerate(measures.items()):
+            ax = axes[row, column]
+            handles = [plot_curve(ax, df, measure, **style) for df, style in curves]
+            handles += plot_significance(ax, tests, measure, atlas, AGE_BARS if by == "age" else SEX_BARS)
+            ax.set_ylim(ylim)
+            clean_axes(ax)
+            if column == 0:
+                ax.set_ylabel(label, fontsize=11, weight="bold")
+        axes[0, column].set_title(ATLAS_LABELS[atlas], fontsize=12, weight="bold")
+        axes[-1, column].set_xlabel("Density", fontsize=12, weight="bold")
+    axes[0, 0].set_xlim(xlim)
+    axes[0, 0].set_xticks(np.arange(0.2, xlim[1] + 0.01, 0.2))
+
+    for letter, ax in zip("abcdef", axes.flat):
+        ax.text(0.03, 1.0, f"({letter})", transform=ax.transAxes, weight="bold", fontsize=9, va="top")
+    fig.tight_layout()
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.03),
+               ncol=2 if by == "sex" else 3, fontsize=8, frameon=False)
+    save(fig, filename)
+
+
+def mean_sd_text(values) -> str:
+    return f"{values.mean():.2f} ± {values.std():.2f}"
+
+
+def bracket(ax, x1, x2, y, text, height):
+    ax.plot([x1, x1, x2, x2], [y, y + height, y + height, y], color="#333333", linewidth=1.2)
+    ax.text((x1 + x2) / 2, y + height, text, ha="center", va="bottom", fontsize=9)
+
+
+def boxes(ax, data, positions, colors, width=0.5):
+    """Box = quartiles and median; whiskers = 1.5 IQR; outliers are not drawn."""
+    drawn = ax.boxplot(data, positions=positions, widths=width, showfliers=False, patch_artist=True,
+                       medianprops=dict(color="#333333", linewidth=1.5), boxprops=dict(linewidth=1.2),
+                       whiskerprops=dict(color="#333333", linewidth=1.2),
+                       capprops=dict(color="#333333", linewidth=1.2))
+    for patch, color in zip(drawn["boxes"], colors):
+        patch.set_facecolor(color)
+        patch.set_edgecolor("#333333")
+    tops = [line.get_ydata().max() for line in drawn["caps"][1::2]]
+    bottoms = [line.get_ydata().min() for line in drawn["caps"][0::2]]
+    return bottoms, tops
+
+
+def save(fig, filename):
+    FIGURES.mkdir(exist_ok=True)
+    fig.savefig(FIGURES / f"{filename}.png", bbox_inches="tight", dpi=450)
+    # no date in the file, so running the script again does not change it
+    fig.savefig(FIGURES / f"{filename}.pdf", bbox_inches="tight", metadata={"CreationDate": None})
+    plt.close(fig)
+    print(f"saved figures/{filename}.png and .pdf")
