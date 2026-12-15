@@ -12,7 +12,7 @@ from scipy.stats import mannwhitneyu
 
 from brainaging import io
 from brainaging.config import ATLASES, RESULTS
-from brainaging.stats import add_fdr, compare_densities, significant_intervals, stars
+from brainaging.stats import compare_densities, significant_intervals, stars
 
 MEASURES = ["geodesic_entropy", "geodesic_entropy_sd", "degree_entropy",
             "clustering", "mean_distance", "diameter"]
@@ -35,21 +35,15 @@ def density_tables():
                 table.insert(0, "comparison", comparison)
                 table.insert(0, "measure", measure)
                 tables.append(table)
-    # one FDR family per measure and comparison: its three atlases and all densities
-    table = pd.concat(tables).groupby(["measure", "comparison"], sort=False, group_keys=False)
-    return pd.concat([add_fdr(family) for _, family in table])
+    return pd.concat(tables)
 
 
 def interval_table(densities):
-    def text(table, column):
-        return "; ".join(f"{a:.2f}-{b:.2f}" for a, b in significant_intervals(table, column)) or "none"
-
     rows = []
     for (measure, comparison, atlas), t in densities.groupby(["measure", "comparison", "atlas"], sort=False):
-        t = t.assign(fdr_01=t["q_mwu"] <= 0.01, fdr_05=t["q_mwu"] <= 0.05)
+        intervals = "; ".join(f"{a:.2f}-{b:.2f}" for a, b in significant_intervals(t)) or "none"
         rows.append({"measure": measure, "comparison": comparison, "atlas": atlas,
-                     "article_criterion": text(t, "significant"),
-                     "fdr_q_0.01": text(t, "fdr_01"), "fdr_q_0.05": text(t, "fdr_05")})
+                     "significant_densities": intervals})
     return pd.DataFrame(rows)
 
 
@@ -67,7 +61,7 @@ def von_neumann_table():
             rows.append({"atlas": atlas, "comparison": comparison, "n_a": len(x), "n_b": len(y),
                          "mean_a": x.mean(), "sd_a": x.std(), "mean_b": y.mean(), "sd_b": y.std(),
                          "effect_size": 2 * u / (len(x) * len(y)) - 1, "p_mwu": p, "stars": stars(p)})
-    return add_fdr(pd.DataFrame(rows))
+    return pd.DataFrame(rows)
 
 
 def main():

@@ -1,8 +1,8 @@
 """Statistical comparisons used in the article.
 
 A density is significant when the Mann-Whitney U test AND the independent-samples
-t-test both give p <= 0.01. The tables also carry Benjamini-Hochberg q-values and
-an effect size, which are not used by the figures.
+t-test both give p <= 0.01. The tables also carry an effect size, which is not used
+by the figures.
 """
 import numpy as np
 import pandas as pd
@@ -36,13 +36,6 @@ def compare_densities(a: pd.DataFrame, b: pd.DataFrame, measure: str) -> pd.Data
         })
     table = pd.DataFrame(rows)
     table["significant"] = (table["p_mwu"] <= ALPHA) & (table["p_ttest"] <= ALPHA)
-    return table
-
-
-def add_fdr(table: pd.DataFrame) -> pd.DataFrame:
-    """Add Benjamini-Hochberg q-values of the Mann-Whitney test over all rows of ``table``."""
-    table = table.copy()
-    table["q_mwu"] = stats.false_discovery_control(table["p_mwu"])
     return table
 
 
