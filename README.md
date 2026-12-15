@@ -65,6 +65,7 @@ and never overwrite the published tables.
 | Supplementary: diameter and distance, age | `figS2_diameter_age.py`, `figS3_distance_age.py` | no |
 | Supplementary: distance and diameter, sex | `figS4_distance_sex.py`, `figS5_diameter_sex.py` | yes |
 | Supplementary: normalized Von Neumann entropy, age | `figS6_von_neumann_normalized_age.py` | no |
+| Supplementary: normalized Von Neumann entropy, sex | `figS7_von_neumann_normalized_sex.py` | yes |
 
 Figures 6 and 11 (persistent entropy) are not generated here: their code and data are in
 `persistent_entropy/`, not cleaned yet.

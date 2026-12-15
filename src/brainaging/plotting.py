@@ -186,6 +186,37 @@ def von_neumann_age_figure(filename, measure, ylabel, ylim):
     save(fig, filename)
 
 
+def von_neumann_sex_figure(filename, measure, ylabel, ylim, yticks, scale=1.0):
+    """Boxes of female and male in each age group, one panel per atlas, with Mann-Whitney stars.
+
+    ``scale`` shrinks the spacing of brackets and texts for axes with a smaller range.
+    """
+    tests = pd.read_csv(RESULTS / "tables" / "von_neumann_comparisons.csv")
+    tests = tests[tests["measure"] == measure].set_index(["comparison", "atlas"])
+    # (comparison, first box, second box, bracket level)
+    brackets = [("sex_young_adult", 0, 1, 0), ("sex_aging", 2, 3, 0), ("age_female", 0, 2, 1), ("age_male", 1, 3, 2)]
+
+    fig, axes = plt.subplots(3, 1, figsize=(6, 8), sharex=True, sharey=True)
+    for letter, ax, atlas in zip("abc", axes, ATLASES):
+        df = {group: io.load_with_demographics("von_neumann", atlas, group) for group in ("young_adult", "aging")}
+        data = [df[group].loc[df[group]["sex"] == sex, measure] for group, sex in SEX_STYLE]
+        bottoms, tops = boxes(ax, data, range(4), [style["color"] for style in SEX_STYLE.values()])
+        for x, (values, bottom) in enumerate(zip(data, bottoms)):
+            ax.text(x, bottom - 0.08 * scale, mean_sd_text(values), ha="center", va="top", fontsize=8)
+        for comparison, first, second, level in brackets:
+            bracket(ax, first, second, max(tops) + (0.15 + 0.5 * level) * scale,
+                    tests.loc[(comparison, atlas), "stars"], 0.08 * scale)
+        clean_axes(ax)
+        ax.set_title(f"({letter}) {ATLAS_LABELS[atlas]}", fontsize=11, weight="bold", loc="left")
+        ax.set_ylabel(ylabel, fontsize=9, weight="bold")
+
+    axes[0].set_ylim(ylim)
+    axes[0].set_yticks(yticks)
+    axes[-1].set_xticks(range(4), ["Female\nYoung Adult", "Male\nYoung Adult", "Female\nAging", "Male\nAging"], fontsize=9)
+    fig.tight_layout()
+    save(fig, filename)
+
+
 def mean_sd_text(values) -> str:
     return f"{values.mean():.2f} ± {values.std():.2f}"
 
