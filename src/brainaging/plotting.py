@@ -7,6 +7,7 @@ from matplotlib import patheffects
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 
 from . import io
 from .config import ATLAS_LABELS, ATLASES, FIGURES, RESULTS
@@ -154,6 +155,34 @@ def density_figure(filename, measures, by="age", xlim=(0.1, 0.7), randomized=Fal
         label_intervals(fig, *row)
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.03),
                ncol=2 if by == "sex" else 3, fontsize=8, frameon=False)
+    save(fig, filename)
+
+
+def von_neumann_age_figure(filename, measure, ylabel, ylim):
+    """Boxes of Young Adult and Aging for each atlas, with the Mann-Whitney stars."""
+    tests = pd.read_csv(RESULTS / "tables" / "von_neumann_comparisons.csv")
+    tests = tests[tests["measure"] == measure].set_index(["comparison", "atlas"])
+    colors = [style["color"] for style in AGE_STYLE.values()]
+    step = (ylim[1] - ylim[0]) / 32  # spacing of the brackets and texts, relative to the axis
+
+    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    for i, atlas in enumerate(ATLASES):
+        data = [io.load_results("von_neumann", atlas, group)[measure] for group in AGE_STYLE]
+        positions = [i - 0.22, i + 0.22]
+        bottoms, tops = boxes(ax, data, positions, colors, width=0.34)
+        for x, values, bottom in zip(positions, data, bottoms):
+            ax.text(x, bottom - 0.6 * step, mean_sd_text(values), ha="center", va="top", fontsize=7)
+        bracket(ax, *positions, max(tops) + step, tests.loc[("age", atlas), "stars"], 0.6 * step)
+
+    clean_axes(ax)
+    ax.set_xticks([x for i in range(3) for x in (i - 0.22, i, i + 0.22)],
+                  [text for label in ATLAS_LABELS.values() for text in ("YA", f"\n{label}", "A")], fontsize=9)
+    ax.tick_params(axis="x", length=0)
+    ax.set_ylim(ylim)
+    ax.set_ylabel(ylabel, fontsize=11, weight="bold")
+    ax.set_xlabel("Atlas", fontsize=11, weight="bold")
+    ax.legend(handles=[Patch(facecolor=s["color"], edgecolor="#333333", label=s["label"]) for s in AGE_STYLE.values()],
+              fontsize=8, loc="upper left")
     save(fig, filename)
 
 

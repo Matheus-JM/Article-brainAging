@@ -64,6 +64,7 @@ and never overwrite the published tables.
 | Supplementary: density limits | `figS1_limits.py` | no |
 | Supplementary: diameter and distance, age | `figS2_diameter_age.py`, `figS3_distance_age.py` | no |
 | Supplementary: distance and diameter, sex | `figS4_distance_sex.py`, `figS5_diameter_sex.py` | yes |
+| Supplementary: normalized Von Neumann entropy, age | `figS6_von_neumann_normalized_age.py` | no |
 
 Figures 6 and 11 (persistent entropy) are in `persistent_entropy/`.
 
@@ -86,7 +87,9 @@ Figures 6 and 11 (persistent entropy) are in `persistent_entropy/`.
 
 `subject`, `density`, `degree_entropy`, `geodesic_entropy` (mean over the nodes),
 `geodesic_entropy_sd` (standard deviation over the nodes), `mean_degree`, `clustering`,
-`mean_distance`, `diameter`; and `von_neumann_entropy` in `results/von_neumann/`.
+`mean_distance`, `diameter`; and, in `results/von_neumann/`, `von_neumann_entropy` and
+`von_neumann_entropy_normalized` (S / ln N, between 0 and 1, comparable across atlases;
+see `analysis/03_von_neumann_normalization.ipynb`).
 
 The first version of these tables included the distance of each node to itself in the
 geodesic entropy, which added the constant ln(N-1)/(N-1) to every value (0.0259 Brainnetome,

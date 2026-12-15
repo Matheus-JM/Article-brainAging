@@ -6,7 +6,8 @@ from brainaging import io
 from brainaging.config import ATLAS_LABELS, ATLASES, RESULTS
 from brainaging.plotting import SEX_STYLE, boxes, bracket, clean_axes, mean_sd_text, save
 
-tests = pd.read_csv(RESULTS / "tables" / "von_neumann_comparisons.csv").set_index(["comparison", "atlas"])
+tests = pd.read_csv(RESULTS / "tables" / "von_neumann_comparisons.csv")
+tests = tests[tests["measure"] == "von_neumann_entropy"].set_index(["comparison", "atlas"])
 # (comparison, first box, second box, bracket level)
 BRACKETS = [("sex_young_adult", 0, 1, 0), ("sex_aging", 2, 3, 0), ("age_female", 0, 2, 1), ("age_male", 1, 3, 2)]
 

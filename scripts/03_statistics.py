@@ -2,7 +2,7 @@
 
     density_comparisons.csv      one row per measure, comparison, atlas and density
     significant_intervals.csv    the same results summarized as density ranges
-    von_neumann_comparisons.csv  Von Neumann entropy comparisons
+    von_neumann_comparisons.csv  Von Neumann entropy comparisons (raw and normalized)
 
 Comparisons: "age" is Young Adult vs. Aging; "sex_young_adult" and "sex_aging" are
 female vs. male. Needs the restricted HCP Aging table (data/restricted/README.md).
@@ -55,12 +55,13 @@ def von_neumann_table():
         (young_f, young_m), (aging_f, aging_m) = by_sex(young), by_sex(aging)
         pairs = {"age": (young, aging), "sex_young_adult": (young_f, young_m), "sex_aging": (aging_f, aging_m),
                  "age_female": (young_f, aging_f), "age_male": (young_m, aging_m)}
-        for comparison, (a, b) in pairs.items():
-            x, y = a["von_neumann_entropy"], b["von_neumann_entropy"]
-            u, p = mannwhitneyu(x, y)
-            rows.append({"atlas": atlas, "comparison": comparison, "n_a": len(x), "n_b": len(y),
-                         "mean_a": x.mean(), "sd_a": x.std(), "mean_b": y.mean(), "sd_b": y.std(),
-                         "effect_size": 2 * u / (len(x) * len(y)) - 1, "p_mwu": p, "stars": stars(p)})
+        for measure in ("von_neumann_entropy", "von_neumann_entropy_normalized"):
+            for comparison, (a, b) in pairs.items():
+                x, y = a[measure], b[measure]
+                u, p = mannwhitneyu(x, y)
+                rows.append({"measure": measure, "atlas": atlas, "comparison": comparison, "n_a": len(x), "n_b": len(y),
+                             "mean_a": x.mean(), "sd_a": x.std(), "mean_b": y.mean(), "sd_b": y.std(),
+                             "effect_size": 2 * u / (len(x) * len(y)) - 1, "p_mwu": p, "stars": stars(p)})
     return pd.DataFrame(rows)
 
 
