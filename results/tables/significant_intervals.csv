@@ -1,0 +1,55 @@
+measure,comparison,atlas,significant_densities
+geodesic_entropy,age,brainnetome,0.39-0.65; 0.70-0.99
+geodesic_entropy_sd,age,brainnetome,0.42-0.44; 0.46-0.48; 0.56-0.99
+degree_entropy,age,brainnetome,0.57-0.93
+clustering,age,brainnetome,0.41-0.99
+mean_distance,age,brainnetome,0.40-0.40; 0.43-0.91; 0.93-0.93
+diameter,age,brainnetome,0.44-0.95
+geodesic_entropy,sex_young_adult,brainnetome,0.73-0.99
+geodesic_entropy_sd,sex_young_adult,brainnetome,0.45-0.45; 0.72-0.77; 0.79-0.99
+degree_entropy,sex_young_adult,brainnetome,0.92-0.99
+clustering,sex_young_adult,brainnetome,0.72-0.99
+mean_distance,sex_young_adult,brainnetome,0.70-0.70; 0.72-0.75; 0.80-0.84; 0.88-0.91
+diameter,sex_young_adult,brainnetome,0.60-0.61; 0.71-0.73; 0.80-0.95
+geodesic_entropy,sex_aging,brainnetome,0.73-0.73; 0.78-0.99
+geodesic_entropy_sd,sex_aging,brainnetome,0.72-0.73; 0.78-0.81; 0.83-0.99
+degree_entropy,sex_aging,brainnetome,none
+clustering,sex_aging,brainnetome,0.72-0.72; 0.78-0.94
+mean_distance,sex_aging,brainnetome,0.79-0.80
+diameter,sex_aging,brainnetome,0.61-0.61; 0.63-0.64; 0.78-0.82
+geodesic_entropy,age,gordon,0.37-0.50; 0.57-0.99
+geodesic_entropy_sd,age,gordon,0.50-0.99
+degree_entropy,age,gordon,0.42-0.42; 0.45-0.99
+clustering,age,gordon,0.34-0.99
+mean_distance,age,gordon,0.37-0.90
+diameter,age,gordon,0.34-0.34; 0.36-0.92
+geodesic_entropy,sex_young_adult,gordon,0.61-0.99
+geodesic_entropy_sd,sex_young_adult,gordon,0.61-0.99
+degree_entropy,sex_young_adult,gordon,0.65-0.83; 0.86-0.86
+clustering,sex_young_adult,gordon,0.61-0.99
+mean_distance,sex_young_adult,gordon,0.76-0.80
+diameter,sex_young_adult,gordon,0.64-0.64; 0.70-0.70; 0.72-0.74; 0.76-0.86; 0.88-0.95
+geodesic_entropy,sex_aging,gordon,0.75-0.99
+geodesic_entropy_sd,sex_aging,gordon,0.78-0.99
+degree_entropy,sex_aging,gordon,0.98-0.99
+clustering,sex_aging,gordon,0.76-0.91
+mean_distance,sex_aging,gordon,none
+diameter,sex_aging,gordon,0.76-0.76
+geodesic_entropy,age,glasser,0.30-0.54; 0.61-0.99
+geodesic_entropy_sd,age,glasser,0.25-0.28; 0.30-0.49; 0.54-0.99
+degree_entropy,age,glasser,0.32-0.32; 0.45-0.99
+clustering,age,glasser,0.30-0.99
+mean_distance,age,glasser,0.31-0.32; 0.36-0.86; 0.90-0.91
+diameter,age,glasser,0.31-0.33; 0.40-0.95
+geodesic_entropy,sex_young_adult,glasser,0.68-0.99
+geodesic_entropy_sd,sex_young_adult,glasser,0.31-0.31; 0.68-0.99
+degree_entropy,sex_young_adult,glasser,0.70-0.73; 0.75-0.86
+clustering,sex_young_adult,glasser,0.69-0.99
+mean_distance,sex_young_adult,glasser,0.80-0.84; 0.89-0.90
+diameter,sex_young_adult,glasser,0.68-0.91; 0.93-0.94; 0.96-0.96
+geodesic_entropy,sex_aging,glasser,0.72-0.74; 0.76-0.78; 0.80-0.98
+geodesic_entropy_sd,sex_aging,glasser,0.80-0.98
+degree_entropy,sex_aging,glasser,none
+clustering,sex_aging,glasser,0.80-0.92
+mean_distance,sex_aging,glasser,0.68-0.68
+diameter,sex_aging,glasser,0.68-0.68

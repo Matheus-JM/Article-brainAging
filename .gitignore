@@ -172,3 +172,12 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# Restricted data (NDA / HCP-Aging): never commit
+data/restricted/*
+!data/restricted/README.md
+HCP_Aging_all_subjects.csv
+HCP_Ageing.csv
+
+# New runs of the calculation scripts
+output/
