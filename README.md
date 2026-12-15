@@ -78,7 +78,8 @@ Figures 6 and 11 (persistent entropy) are in `persistent_entropy/`.
 - **Randomized networks:** degree-preserving rewiring that keeps the network connected. The
   published ones were generated without a fixed seed, so a new run gives slightly different values.
 - **Significance:** a density is significant when the Mann-Whitney U and the t-test both give
-  p ≤ 0.01 (bars at the bottom of the figures). No correction for multiple comparisons is
+  p ≤ 0.01 (bars at the bottom of the figures, with the density range written above
+  each bar). No correction for multiple comparisons is
   applied. The tables also have effect sizes (rank-biserial correlation).
 
 ## Columns of `results/`
