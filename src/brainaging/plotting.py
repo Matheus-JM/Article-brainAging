@@ -158,20 +158,32 @@ def density_figure(filename, measures, by="age", xlim=(0.1, 0.7), randomized=Fal
     save(fig, filename)
 
 
+def write_means(ax, data, positions, fontsize=8):
+    """Mean of each box in a row near the bottom of the axes (the white diamonds mark them)."""
+    for x, values in zip(positions, data):
+        ax.text(x, 0.035, f"{values.mean():.3f}", transform=ax.get_xaxis_transform(),
+                ha="center", va="bottom", fontsize=fontsize)
+
+
+def box_legend(fig, styles, top):
+    """Legend of the box colors, centered above the figure."""
+    fig.legend(handles=[Patch(facecolor=s["color"], edgecolor="#333333", label=s["label"]) for s in styles],
+               loc="lower center", bbox_to_anchor=(0.5, top), ncol=2, fontsize=9, frameon=False)
+
+
 def von_neumann_age_figure(filename, measure, ylabel, ylim):
     """Boxes of Young Adult and Aging for each atlas, with the Mann-Whitney stars."""
     tests = pd.read_csv(RESULTS / "tables" / "von_neumann_comparisons.csv")
     tests = tests[tests["measure"] == measure].set_index(["comparison", "atlas"])
     colors = [style["color"] for style in AGE_STYLE.values()]
-    step = (ylim[1] - ylim[0]) / 32  # spacing of the brackets and texts, relative to the axis
+    step = (ylim[1] - ylim[0]) / 32  # spacing of the brackets, relative to the axis
 
     fig, ax = plt.subplots(figsize=(7.5, 3.6))
     for i, atlas in enumerate(ATLASES):
         data = [io.load_results("von_neumann", atlas, group)[measure] for group in AGE_STYLE]
         positions = [i - 0.22, i + 0.22]
-        bottoms, tops = boxes(ax, data, positions, colors, width=0.34)
-        for x, values, bottom in zip(positions, data, bottoms):
-            ax.text(x, bottom - 0.6 * step, mean_sd_text(values), ha="center", va="top", fontsize=7)
+        _, tops = boxes(ax, data, positions, colors, width=0.34)
+        write_means(ax, data, positions)
         bracket(ax, *positions, max(tops) + step, tests.loc[("age", atlas), "stars"], 0.6 * step)
 
     clean_axes(ax)
@@ -181,15 +193,15 @@ def von_neumann_age_figure(filename, measure, ylabel, ylim):
     ax.set_ylim(ylim)
     ax.set_ylabel(ylabel, fontsize=11, weight="bold")
     ax.set_xlabel("Atlas", fontsize=11, weight="bold")
-    ax.legend(handles=[Patch(facecolor=s["color"], edgecolor="#333333", label=s["label"]) for s in AGE_STYLE.values()],
-              fontsize=8, loc="upper left")
+    fig.tight_layout()
+    box_legend(fig, AGE_STYLE.values(), top=0.98)
     save(fig, filename)
 
 
 def von_neumann_sex_figure(filename, measure, ylabel, ylim, yticks, scale=1.0):
     """Boxes of female and male in each age group, one panel per atlas, with Mann-Whitney stars.
 
-    ``scale`` shrinks the spacing of brackets and texts for axes with a smaller range.
+    ``scale`` shrinks the spacing of the brackets for axes with a smaller range.
     """
     tests = pd.read_csv(RESULTS / "tables" / "von_neumann_comparisons.csv")
     tests = tests[tests["measure"] == measure].set_index(["comparison", "atlas"])
@@ -197,12 +209,13 @@ def von_neumann_sex_figure(filename, measure, ylabel, ylim, yticks, scale=1.0):
     brackets = [("sex_young_adult", 0, 1, 0), ("sex_aging", 2, 3, 0), ("age_female", 0, 2, 1), ("age_male", 1, 3, 2)]
 
     fig, axes = plt.subplots(3, 1, figsize=(6, 8), sharex=True, sharey=True)
+    sizes = set()
     for letter, ax, atlas in zip("abc", axes, ATLASES):
         df = {group: io.load_with_demographics("von_neumann", atlas, group) for group in ("young_adult", "aging")}
         data = [df[group].loc[df[group]["sex"] == sex, measure] for group, sex in SEX_STYLE]
-        bottoms, tops = boxes(ax, data, range(4), [style["color"] for style in SEX_STYLE.values()])
-        for x, (values, bottom) in enumerate(zip(data, bottoms)):
-            ax.text(x, bottom - 0.08 * scale, mean_sd_text(values), ha="center", va="top", fontsize=8)
+        sizes.add(tuple(len(values) for values in data))
+        _, tops = boxes(ax, data, range(4), [style["color"] for style in SEX_STYLE.values()])
+        write_means(ax, data, range(4))
         for comparison, first, second, level in brackets:
             bracket(ax, first, second, max(tops) + (0.15 + 0.5 * level) * scale,
                     tests.loc[(comparison, atlas), "stars"], 0.08 * scale)
@@ -210,15 +223,14 @@ def von_neumann_sex_figure(filename, measure, ylabel, ylim, yticks, scale=1.0):
         ax.set_title(f"({letter}) {ATLAS_LABELS[atlas]}", fontsize=11, weight="bold", loc="left")
         ax.set_ylabel(ylabel, fontsize=9, weight="bold")
 
+    (n,) = sizes  # one label serves the three panels, so the groups must be the same in every atlas
     axes[0].set_ylim(ylim)
     axes[0].set_yticks(yticks)
-    axes[-1].set_xticks(range(4), ["Female\nYoung Adult", "Male\nYoung Adult", "Female\nAging", "Male\nAging"], fontsize=9)
+    axes[-1].set_xticks(range(4), [f"{name}\nn = {size}" for name, size in
+                                   zip(("F - YA", "M - YA", "F - Aging", "M - Aging"), n)], fontsize=9)
     fig.tight_layout()
+    box_legend(fig, SEX_STYLE.values(), top=0.99)
     save(fig, filename)
-
-
-def mean_sd_text(values) -> str:
-    return f"{values.mean():.2f} ± {values.std():.2f}"
 
 
 def bracket(ax, x1, x2, y, text, height):
@@ -227,11 +239,15 @@ def bracket(ax, x1, x2, y, text, height):
 
 
 def boxes(ax, data, positions, colors, width=0.5):
-    """Box = quartiles and median; whiskers = 1.5 IQR; outliers are not drawn."""
+    """Box = quartiles and median; white diamond = mean; whiskers = 1.5 IQR; outliers are not drawn."""
+    ax.set_axisbelow(True)
+    ax.grid(axis="y", color="#EEEEEE", linewidth=0.8)
     drawn = ax.boxplot(data, positions=positions, widths=width, showfliers=False, patch_artist=True,
                        medianprops=dict(color="#333333", linewidth=1.5), boxprops=dict(linewidth=1.2),
                        whiskerprops=dict(color="#333333", linewidth=1.2),
-                       capprops=dict(color="#333333", linewidth=1.2))
+                       capprops=dict(color="#333333", linewidth=1.2), showmeans=True,
+                       meanprops=dict(marker="D", markersize=4.5, markerfacecolor="white",
+                                      markeredgecolor="#333333", markeredgewidth=0.9))
     for patch, color in zip(drawn["boxes"], colors):
         patch.set_facecolor(color)
         patch.set_edgecolor("#333333")
